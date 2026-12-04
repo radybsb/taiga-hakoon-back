@@ -29,6 +29,7 @@ class TaskPermission(TaigaResourcePermission):
     downvote_perms = IsAuthenticated() & HasProjectPerm('view_tasks')
     watch_perms = IsAuthenticated() & HasProjectPerm('view_tasks')
     unwatch_perms = IsAuthenticated() & HasProjectPerm('view_tasks')
+    duplicate_perms = IsAuthenticated() & HasProjectPerm('view_tasks') & HasProjectPerm('add_task')
     promote_to_us_perms = IsAuthenticated() & HasProjectPerm('view_tasks')
 
 

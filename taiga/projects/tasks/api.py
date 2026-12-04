@@ -11,7 +11,7 @@ from django.utils.translation import gettext as _
 from taiga.base.api.utils import get_object_or_error
 from taiga.base import filters, response
 from taiga.base import exceptions as exc
-from taiga.base.decorators import list_route
+from taiga.base.decorators import detail_route, list_route
 from taiga.base.api import ModelCrudViewSet, ModelListViewSet
 from taiga.base.api.mixins import ArchivedByProjectMixin, BlockedByProjectMixin
 from taiga.base.utils import json
@@ -94,6 +94,26 @@ class TaskViewSet(AssignedToSignalMixin, OCCResourceMixin, VotedResourceMixin,
                                            include_attachments=include_attachments)
 
         return qs
+
+    @detail_route(methods=["POST"])
+    def duplicate(self, request, pk=None):
+        from taiga.permissions.permissions import HasProjectPerm
+        from .duplication import duplicate_task
+        source = self.get_object()
+        self.check_permissions(request, "duplicate", source)
+        self.pre_conditions_on_save(source)
+        validator = validators.DuplicateTaskValidator(data=request.DATA)
+        if not validator.is_valid():
+            return response.BadRequest(validator.errors)
+        data = validator.data
+        destination = None
+        if data.get("user_story_id") is not None:
+            destination = get_object_or_error(UserStory, request.user, pk=data['user_story_id'], project_id=source.project_id)
+            if not HasProjectPerm('view_us').check_permissions(request, self, destination):
+                raise exc.PermissionDenied()
+        task = duplicate_task(source, request.user, data, destination)
+        task = self.get_queryset().get(pk=task.pk)
+        return response.Created(self.get_serializer(task).data)
 
     def pre_conditions_on_save(self, obj):
         super().pre_conditions_on_save(obj)

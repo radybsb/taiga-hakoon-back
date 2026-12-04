@@ -23,6 +23,7 @@ class UserStoryPermission(TaigaResourcePermission):
     list_perms = AllowAny()
     filters_data_perms = HasProjectPerm('view_us')
     csv_perms = AllowAny()
+    duplicate_perms = IsAuthenticated() & HasProjectPerm('view_us') & (HasProjectPerm('add_us_to_project') | HasProjectPerm('add_us'))
     bulk_create_perms = IsAuthenticated() & (HasProjectPerm('add_us_to_project') | HasProjectPerm('add_us'))
     bulk_update_order_perms = HasProjectPerm('modify_us')
     bulk_update_milestone_perms = HasProjectPerm('modify_us')

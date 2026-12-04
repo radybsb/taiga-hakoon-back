@@ -187,3 +187,20 @@ class UpdateMilestoneBulkValidator(ProjectExistsValidator, validators.Validator)
             raise ValidationError(_("All the tasks must be from the same project"))
 
         return attrs
+
+
+class DuplicateTaskValidator(validators.Validator):
+    subject = serializers.CharField(max_length=500)
+    user_story_id = serializers.IntegerField(required=False)
+    maintain_status = serializers.BooleanField(default=True)
+    maintain_tags = serializers.BooleanField(default=True)
+    maintain_assignees = serializers.BooleanField(default=True)
+    maintain_watchers = serializers.BooleanField(default=True)
+    maintain_description = serializers.BooleanField(default=True)
+    maintain_comments = serializers.BooleanField(default=True)
+    maintain_attachments = serializers.BooleanField(default=True)
+
+    def validate_subject(self, attrs, source):
+        if not attrs[source].strip():
+            raise ValidationError(_('A task name is required.'))
+        return attrs

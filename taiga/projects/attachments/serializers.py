@@ -32,6 +32,7 @@ class AttachmentSerializer(serializers.LightSerializer):
     order = Field()
     sha1 = Field()
     url = MethodField("get_url")
+    video_card_url = MethodField("get_video_card_url")
     thumbnail_card_url = MethodField("get_thumbnail_card_url")
     preview_url = MethodField("get_preview_url")
 
@@ -42,6 +43,9 @@ class AttachmentSerializer(serializers.LightSerializer):
     def get_url(self, obj):
         frag = services.generate_refresh_fragment(obj)
         return "{}#{}".format(obj.attached_file.url, frag)
+
+    def get_video_card_url(self, obj):
+        return services.get_card_video_url(obj.attached_file)
 
     def get_thumbnail_card_url(self, obj):
         return services.get_card_image_thumbnail_url(obj)
@@ -72,6 +76,7 @@ class BasicAttachmentsInfoSerializerMixin(serializers.LightSerializer):
             return []
 
         for at in obj.attachments_attr:
+            at["video_card_url"] = services.get_card_video_url(at["attached_file"])
             at["thumbnail_card_url"] = services.get_card_image_url(at["attached_file"])
 
         return obj.attachments_attr

@@ -92,6 +92,17 @@ def get_card_image_url(file):
     return get_thumbnail_url(file, settings.THN_ATTACHMENT_CARD)
 
 
+def get_card_video_url(file):
+    """Return MP4 sources for paused video covers without image thumbnailing."""
+    if not file:
+        return None
+    name = getattr(file, "name", file)
+    if not name.lower().endswith(".mp4"):
+        return None
+    url = file.url if hasattr(file, "url") else default_storage.url(name)
+    return get_absolute_url(url)
+
+
 def get_card_image_thumbnail_url(attachment):
     return get_card_image_url(attachment.attached_file)
 

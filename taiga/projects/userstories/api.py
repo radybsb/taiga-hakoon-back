@@ -16,7 +16,7 @@ from taiga.base import filters as base_filters
 from taiga.base import exceptions as exc
 from taiga.base import response
 from taiga.base import status
-from taiga.base.decorators import list_route
+from taiga.base.decorators import detail_route, list_route
 from taiga.base.api.mixins import ArchivedByProjectMixin, BlockedByProjectMixin
 from taiga.base.api import ModelCrudViewSet
 from taiga.base.api import ModelListViewSet
@@ -182,6 +182,29 @@ class UserStoryViewSet(AssignedUsersSignalMixin, OCCResourceMixin,
         self._old_sprint_order_key = self._sprint_order_key(self.object)
         self._old_kanban_order_key = self._kanban_order_key(self.object)
         # ## end-hack-reorder ##
+
+    @detail_route(methods=["POST"])
+    def duplicate(self, request, pk=None):
+        from taiga.permissions.permissions import HasProjectPerm
+        from .duplication import duplicate_user_story
+        source = self.get_object()
+        self.check_permissions(request, 'duplicate', source)
+        self.pre_conditions_on_save(source)
+        validator = validators.DuplicateUserStoryValidator(data=request.DATA)
+        if not validator.is_valid():
+            return response.BadRequest(validator.errors)
+        data = validator.data
+        if data.get('milestone_id'):
+            get_object_or_error(Milestone, request.user, pk=data['milestone_id'], project_id=source.project_id)
+        if data['maintain_tasks'] and source.tasks.exists():
+            if not (HasProjectPerm('view_tasks') & HasProjectPerm('add_task')).check_permissions(request, self, source):
+                raise exc.PermissionDenied()
+        if data['maintain_epics']:
+            for link in source.relateduserstory_set.select_related('epic'):
+                if not HasProjectPerm('modify_epic').check_permissions(request, self, link.epic):
+                    raise exc.PermissionDenied()
+        story = duplicate_user_story(source, request.user, data)
+        return response.Created(self.get_serializer(self.get_queryset().get(pk=story.pk)).data)
 
     def pre_conditions_on_save(self, obj):
         super().pre_conditions_on_save(obj)

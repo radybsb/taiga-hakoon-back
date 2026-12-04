@@ -295,3 +295,22 @@ class UpdateMilestoneBulkValidator(ProjectExistsValidator, validators.Validator)
             raise ValidationError(_("All the user stories must be from the same project"))
 
         return attrs
+
+
+class DuplicateUserStoryValidator(validators.Validator):
+    milestone_id = serializers.IntegerField(required=False, min_value=0)
+    subject = serializers.CharField(max_length=500)
+    maintain_status = serializers.BooleanField(default=False)
+    maintain_tags = serializers.BooleanField(default=True)
+    maintain_epics = serializers.BooleanField(default=True)
+    maintain_assignees = serializers.BooleanField(default=True)
+    maintain_watchers = serializers.BooleanField(default=True)
+    maintain_description = serializers.BooleanField(default=True)
+    maintain_comments = serializers.BooleanField(default=False)
+    maintain_attachments = serializers.BooleanField(default=False)
+    maintain_tasks = serializers.BooleanField(default=True)
+
+    def validate_subject(self, attrs, source):
+        if not attrs[source].strip():
+            raise ValidationError(_('A user story name is required.'))
+        return attrs
