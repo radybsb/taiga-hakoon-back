@@ -48,7 +48,7 @@ from .extensions.refresh_attachment import RefreshAttachmentExtension
 bleach.ALLOWED_TAGS += ["p", "table", "thead", "tbody", "th", "tr", "td", "h1",
                         "h2", "h3", "h4", "h5", "h6", "div", "pre", "span",
                         "hr", "dl", "dt", "dd", "sup", "img", "del", "br",
-                        "ins", "input", "label"]
+                        "ins", "input", "label", "u"]
 
 bleach.ALLOWED_STYLES.append("background")
 

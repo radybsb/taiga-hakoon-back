@@ -59,4 +59,6 @@ def update_story_status(story_id):
             story.status_id = target
             story.version += 1
             story.save(update_fields=["status", "version", "modified_date"])
-            take_snapshot(story, comment="Automatic user story status update")
+            # A snapshot without a comment is a system activity. The status
+            # diff records the transition without adding a Comments entry.
+            take_snapshot(story)

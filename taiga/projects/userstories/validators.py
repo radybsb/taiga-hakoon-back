@@ -300,6 +300,7 @@ class UpdateMilestoneBulkValidator(ProjectExistsValidator, validators.Validator)
 class DuplicateUserStoryValidator(validators.Validator):
     milestone_id = serializers.IntegerField(required=False, min_value=0)
     subject = serializers.CharField(max_length=500)
+    maintain_points = serializers.BooleanField(default=True)
     maintain_status = serializers.BooleanField(default=False)
     maintain_tags = serializers.BooleanField(default=True)
     maintain_epics = serializers.BooleanField(default=True)

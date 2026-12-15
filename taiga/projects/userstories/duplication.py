@@ -6,7 +6,7 @@ from taiga.projects.epics.models import RelatedUserStory
 from taiga.projects.history.services import take_snapshot
 from taiga.projects.tasks.duplication import copy_content, duplicate_task
 from taiga.projects.milestones.models import Milestone
-from .models import UserStory
+from .models import RolePoints, UserStory
 
 
 def duplicate_user_story(source, user, options):
@@ -24,6 +24,13 @@ def duplicate_user_story(source, user, options):
                 tags=copy.deepcopy(source.tags) if options['maintain_tags'] else [],
                 assigned_to=source.assigned_to if options['maintain_assignees'] else None,
             )
+            if options.get('maintain_points', True):
+                # Preserve each role's estimate, including zero/unestimated
+                # values, rather than reconstructing points from their total.
+                for role_id, points_id in source.role_points.values_list('role_id', 'points_id'):
+                    RolePoints.objects.update_or_create(
+                        user_story=story, role_id=role_id, defaults={'points_id': points_id},
+                    )
             if options['maintain_assignees']:
                 story.assigned_users.set(source.assigned_users.all())
             copy_content(source, story, options, files)

@@ -120,3 +120,51 @@ class TaskboardOptionsTests(TestCase):
         update_story_status(self.story.pk)
         self.story.refresh_from_db()
         self.assertEqual(self.story.version, old_version + 1)
+
+    def test_automatic_transitions_are_activities_not_comments(self):
+        from django.urls import reverse
+        from tests import factories as f
+        from taiga.projects.history.services import take_snapshot, get_history_queryset_by_model_instance
+
+        # Normal creation records the initial snapshot before later changes.
+        take_snapshot(self.story)
+        task = self.task()
+        task.status = self.closed_task
+        task.save()
+        self.assertEqual(self.status(), self.done.pk)
+        task.status = self.open_task
+        task.save()
+        self.assertEqual(self.status(), self.open_story.pk)
+
+        entries = list(get_history_queryset_by_model_instance(self.story))
+        self.assertEqual(len(entries), 2)
+        self.assertEqual(entries[0].diff['status'], [self.progress.pk, self.done.pk])
+        self.assertEqual(entries[1].diff['status'], [self.done.pk, self.open_story.pk])
+        for entry in entries:
+            self.assertEqual(entry.comment, '')
+            self.assertEqual(entry.comment_html, '')
+            self.assertFalse(entry.is_hidden)
+            self.assertIsNone(entry.user['pk'])
+        # No duplicate activity when recalculating an unchanged status.
+        update_story_status(self.story.pk)
+        self.assertEqual(get_history_queryset_by_model_instance(self.story).count(), 2)
+
+        user = f.UserFactory(is_superuser=True)
+        self.client.force_login(user)
+        url = reverse('userstory-history-detail', args=[self.story.pk])
+        activities = self.client.get(url, {'type': 'activity'})
+        self.assertEqual(activities.status_code, 200)
+        data = activities.json()
+        data = data.get('results', data) if isinstance(data, dict) else data
+        self.assertEqual({entry['id'] for entry in data}, {entry.id for entry in entries})
+        comments = self.client.get(url, {'type': 'comment'})
+        self.assertEqual(comments.status_code, 200)
+        data = comments.json()
+        data = data.get('results', data) if isinstance(data, dict) else data
+        self.assertEqual(data, [])
+
+        # Human comments remain comments and are not altered by the change.
+        take_snapshot(self.story, comment='Manual comment', user=user)
+        comments = self.client.get(url, {'type': 'comment'}).json()
+        comments = comments.get('results', comments) if isinstance(comments, dict) else comments
+        self.assertEqual([entry['comment'] for entry in comments], ['Manual comment'])

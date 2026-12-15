@@ -192,7 +192,7 @@ def test_epic_action_delete_comment(client, data, data_epic):
         (data.registered_user, 403),
         (data.project_member_without_perms, 403),
         (data.project_member_with_perms, 200),
-        (data.project_owner, 200),
+        (data.project_owner, 403),
     ]
 
     for user, status_code in users_and_statuses:
@@ -431,7 +431,7 @@ def test_user_story_action_delete_comment(client, data, data_us):
         (data.registered_user, 403),
         (data.project_member_without_perms, 403),
         (data.project_member_with_perms, 200),
-        (data.project_owner, 200),
+        (data.project_owner, 403),
     ]
 
     for user, status_code in users_and_statuses:
@@ -670,7 +670,7 @@ def test_task_action_delete_comment(client, data, data_task):
         (data.registered_user, 403),
         (data.project_member_without_perms, 403),
         (data.project_member_with_perms, 200),
-        (data.project_owner, 200),
+        (data.project_owner, 403),
     ]
 
     for user, status_code in users_and_statuses:
@@ -909,7 +909,7 @@ def test_issue_action_delete_comment(client, data, data_issue):
         (data.registered_user, 403),
         (data.project_member_without_perms, 403),
         (data.project_member_with_perms, 200),
-        (data.project_owner, 200),
+        (data.project_owner, 403),
     ]
 
     for user, status_code in users_and_statuses:
@@ -1148,7 +1148,7 @@ def test_wiki_action_delete_comment(client, data, data_wiki):
         (data.registered_user, 403),
         (data.project_member_without_perms, 403),
         (data.project_member_with_perms, 200),
-        (data.project_owner, 200),
+        (data.project_owner, 403),
     ]
 
     for user, status_code in users_and_statuses:

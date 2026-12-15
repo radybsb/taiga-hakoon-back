@@ -5,14 +5,14 @@ from django.contrib.contenttypes.models import ContentType
 from django.urls import reverse
 from tests import factories as f
 from tests.integration.test_task_duplication import seed as task_seed
-from taiga.projects.userstories.models import UserStory
+from taiga.projects.userstories.models import RolePoints, UserStory
 from taiga.projects.userstories.duplication import duplicate_user_story
 from taiga.projects.userstories.validators import DuplicateUserStoryValidator
 from taiga.projects.epics.models import RelatedUserStory
 from taiga.projects.history.services import make_key_from_model_object, get_history_queryset_by_model_instance
 
 pytestmark = pytest.mark.django_db
-FLAGS = ['status', 'tags', 'epics', 'assignees', 'watchers', 'description', 'comments', 'attachments', 'tasks']
+FLAGS = ['points', 'status', 'tags', 'epics', 'assignees', 'watchers', 'description', 'comments', 'attachments', 'tasks']
 
 
 def seed():
@@ -24,6 +24,10 @@ def seed():
     source.status = f.UserStoryStatusFactory(project=project, is_closed=True)
     source.assigned_to = users[0]
     source.tags = ['story-tag']
+    for value in [0, 3, 8, None]:
+        role = f.RoleFactory(project=project, computable=True)
+        points = f.PointsFactory(project=project, value=value)
+        RolePoints.objects.update_or_create(user_story=source, role=role, defaults={'points': points})
     source.save()
     source.assigned_users.set(users)
     source.add_watcher(users[1])
@@ -52,6 +56,14 @@ def test_story_copy_and_each_option(disabled):
     assert result.milestone == source.milestone
     assert result.status == (source.project.default_us_status if disabled == 'status' else source.status)
     assert result.tags == ([] if disabled == 'tags' else source.tags)
+    source_points = dict(source.role_points.values_list('role_id', 'points_id'))
+    copied_points = dict(result.role_points.values_list('role_id', 'points_id'))
+    if disabled == 'points':
+        assert all(points_id == source.project.default_points_id for points_id in copied_points.values())
+        assert copied_points != source_points
+    else:
+        assert copied_points == source_points
+        assert result.get_total_points() == source.get_total_points()
     assert result.assigned_to == (None if disabled == 'assignees' else users[0])
     assert set(result.assigned_users.all()) == (set() if disabled == 'assignees' else set(users))
     assert list(result.get_watchers()) == ([] if disabled == 'watchers' else [users[1]])
@@ -82,6 +94,7 @@ def test_story_copy_and_each_option(disabled):
     source.refresh_from_db()
     task.refresh_from_db()
     assert source.tasks.count() == 1 and task.user_story_id == source.id
+    assert dict(source.role_points.values_list('role_id', 'points_id')) == source_points
     assert source.attachments.count() == 1 and source.relateduserstory_set.count() == 1
 
 
